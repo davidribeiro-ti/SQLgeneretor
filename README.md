@@ -1,43 +1,36 @@
 # SQLgen
 
-Estúdio local no navegador dedicado a um propósito único: **modelagem visual de esquemas MySQL**, geração de scripts **DDL (MySQL 8+)** em tempo real, **Diagrama ER interativo** e **migrações automáticas (`ALTER TABLE`)**.
+Aplicação web local para modelagem visual de esquemas MySQL, geração de scripts DDL (MySQL 8+), visualização em Diagrama ER e criação de migrações (`ALTER TABLE`), executada diretamente no navegador sem backend.
 
-## Principais atualizações
+## Visão geral
 
-- **Propósito único e código enxuto:** remoção de módulos fora do escopo (editor de queries, profiler CSV/Excel, histórico/favoritos e conversor), mantendo o foco total em modelagem de esquemas, DDL, diagrama ER e migrações.
-- **Workbench responsivo de 3 painéis:** explorador de tabelas com filtro, editor central de estrutura e inspetor unificado à direita (**SQL DDL**, **Diagrama ER** e **Migração**).
-- **Redimensionamento do painel de visualização:** arraste a borda esquerda do inspetor (duplo clique restaura o padrão) ou use os botões **Ampliar** e **Tela cheia** (`Esc` restaura), com adaptação automática do editor via CSS Container Queries (`@container`) e faixa horizontal de tabelas no mobile.
-- **Visual sólido e tipografia ampliada:** cores sólidas foscas de alto contraste (sem neon, degradês ou sombras brilhantes), letras maiores em toda a interface e **CSS 100% autossuficiente** (sem dependência de CDN para estilos, funcionando totalmente offline).
-- **Fluxo de construção acelerado:**
-  - Reordenação de colunas (`▲`/`▼`), `Enter` para criar nova coluna com foco automático e atalhos rápidos (`+ texto`, `+ valor`, `+ flag`, `+ created_at / updated_at`, `+ coluna FK`).
-  - Toggles de restrições (`PK`, `NN`, `AI`, `UQ`, `UN`) com proteção contra combinações inválidas (`UNSIGNED` apenas em tipos numéricos; `AUTO_INCREMENT` apenas em inteiros).
-  - Chaves estrangeiras com **sincronização automática de tipo** com a PK de destino e correção em 1 clique para `ON DELETE SET NULL` em colunas `NOT NULL`.
-- **Usabilidade e segurança:**
-  - Histórico de desfazer/refazer (`Ctrl+Z` / `Ctrl+Y`) com agrupamento de digitação (1 passo por edição, em vez de 1 por caractere).
-  - Importações SQL/JSON preservam o histórico de desfazer e ações destrutivas (remover tabela, importar ou limpar esquema) exibem botão **Desfazer** direto na notificação.
-  - Validação de esquema com abertura automática da lista de pendências e botões acionáveis.
-- **Diagrama ER e Migrações aprimorados:**
-  - Zoom real do SVG (`60%` a `240%`) com reset em `100%`, modo **Apresentação ER** em tela cheia e exportação do diagrama em **`.svg`**.
-  - Importador SQL com suporte a chaves estrangeiras inline e via `ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY` (round-trip completo para migrações).
+O SQLgen organiza a modelagem de banco de dados em uma área de trabalho de três painéis:
 
-## Recursos
+1. **Explorador de tabelas:** lista lateral com busca, contagem de colunas e chaves estrangeiras, além de modelos iniciais prontos (Blog, Loja virtual e CRM).
+2. **Editor de estrutura:** configuração de nome da tabela, engine, charset, colunas, restrições e relacionamentos.
+3. **Painel de saída:** visualização em tempo real do SQL DDL, do Diagrama ER e das migrações, com ajuste livre de largura e modo em tela cheia.
 
-- **Construtor de tabelas e colunas:** nome, engine (`InnoDB`, `MyISAM`, `MEMORY`, `ARCHIVE`), charset (`utf8mb4`, `utf8`, `latin1`, `ascii`), tipos MySQL, tamanho/precisão, flags (`PK`, `NN`, `AI`, `UQ`, `UN`), valor `DEFAULT` e duplicação rápida.
-- **Relacionamentos (FK):** seleção de coluna local, tabela destino (PK), `ON DELETE` / `ON UPDATE` e alinhamento automático de tipo.
-- **Modelos iniciais na barra lateral:** inserção rápida de estruturas prontas (**Blog**, **Loja virtual** e **CRM**).
-- **SQL DDL em tempo real:** nome de banco editável, realce de sintaxe, numeração de linhas, validação contínua, cópia e download `.sql`.
-- **Migrações (`ALTER TABLE`):** importe um `.sql` de referência para comparar alterações (`CREATE`, `ALTER`, `DROP`), copiar ou baixar o script de migração.
-- **Persistência local e backup:** salvamento automático no `localStorage` do navegador e importação/exportação completa do projeto em `.json` (além da opção **Limpar esquema** no menu `Projeto`).
+Todos os estilos são autossuficientes em CSS puro e os dados ficam salvos localmente no navegador (`localStorage`).
 
-## Atalhos úteis
+## Funcionalidades
+
+- **Modelagem de tabelas e colunas:** definição de nome, engine (`InnoDB`, `MyISAM`, `MEMORY`, `ARCHIVE`), charset (`utf8mb4`, `utf8`, `latin1`, `ascii`), tipos MySQL, tamanho/precisão, valor `DEFAULT`, reordenação, duplicação e atalhos para colunas comuns (`VARCHAR`, `DECIMAL`, `BOOLEAN`, `created_at`/`updated_at` e coluna de chave estrangeira).
+- **Restrições de coluna:** controle direto para `PK`, `NN` (`NOT NULL`), `AI` (`AUTO_INCREMENT`), `UQ` (`UNIQUE`) e `UN` (`UNSIGNED`), bloqueando combinações incompatíveis com o tipo de dado.
+- **Chaves estrangeiras:** vínculo entre coluna local e chave primária de outra tabela com configuração de `ON DELETE` / `ON UPDATE`, alinhamento automático de tipo com a PK de destino e ajuste rápido para colunas anuláveis quando necessário.
+- **Geração e validação de DDL:** script MySQL 8+ atualizado conforme você edita, com nome de banco configurável, realce de sintaxe, numeração de linhas, lista de problemas de validação, cópia e download `.sql`.
+- **Diagrama ER interativo:** visualização das tabelas e relacionamentos no painel lateral ou no modo Apresentação ER em tela cheia, com zoom de 60% a 240%, seleção de tabelas por clique e exportação em `.svg`.
+- **Migrações de esquema:** importação de um arquivo `.sql` de referência (suportando chaves estrangeiras inline e via `ALTER TABLE`) para gerar automaticamente o script de diferenças (`CREATE`, `ALTER` e `DROP`).
+- **Histórico e backup:** desfazer e refazer (`Ctrl+Z` / `Ctrl+Y`), salvamento automático local, importação/exportação de projetos em `.json` e opção para limpar o esquema com recuperação rápida.
+
+## Atalhos
 
 | Ação | Atalho |
 | --- | --- |
-| Nova coluna (com foco no nome ou default) | `Enter` |
+| Criar nova coluna (com foco no nome ou default) | `Enter` |
 | Desfazer / Refazer | `Ctrl+Z` / `Ctrl+Y` (ou `Ctrl+Shift+Z`) |
-| Sair do modo Tela cheia do inspetor | `Esc` |
-| Navegar entre abas focadas | `←`, `→`, `Home`, `End` |
-| Restaurar largura padrão do painel lateral | Duplo clique na divisória |
+| Sair do modo tela cheia do painel de saída | `Esc` |
+| Navegar entre abas focadas | Setas esquerda/direita, `Home`, `End` |
+| Restaurar largura padrão do painel de saída | Duplo clique na divisória |
 
 ## Estrutura do projeto
 
@@ -48,15 +41,15 @@ SQLgeneretor/
 ├── README.md
 └── src/
     ├── css/
-    │   └── styles.css          # Design system sólido, responsivo e offline
+    │   └── styles.css          # Estilos e layout responsivo
     └── js/
-        ├── app.js              # Interface, workbench, diagrama ER e interações
-        ├── utils.js            # Tipos SQL, escape, normalização e IDs
+        ├── app.js              # Interface, editor, diagrama ER e interações
+        ├── utils.js            # Tipos SQL, normalização e utilitários
         ├── data/
-        │   └── SchemaStore.js  # Estado, persistência local e undo/redo agrupado
+        │   └── SchemaStore.js  # Estado, persistência local e histórico
         └── domain/
-            ├── schema.js       # Geração de DDL, validação e diff de migração
-            └── sql-importer.js # Parser de CREATE TABLE e ALTER TABLE FOREIGN KEY
+            ├── schema.js       # Geração de DDL, validação e migrações
+            └── sql-importer.js # Importação de CREATE TABLE e FOREIGN KEY
 ```
 
 ## Como executar
@@ -69,12 +62,14 @@ SQLgeneretor/
 2. Inicie um servidor HTTP local:
    ```bash
    npm start
-   # ou:
+   ```
+   Ou com Python diretamente:
+   ```bash
    python -m http.server 8000
    ```
-3. Acesse `http://localhost:8000` no navegador.
+3. Abra `http://localhost:8000` no navegador.
 
-Para validar a sintaxe de todos os módulos JavaScript:
+Para verificar a sintaxe dos módulos JavaScript:
 
 ```bash
 npm run check
