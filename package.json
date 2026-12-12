@@ -1,0 +1,10 @@
+{
+  "name": "sqlgen",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "check": "node --check src/js/app.js && node --check src/js/utils.js && node --check src/js/data/SchemaStore.js && node --check src/js/domain/schema.js && node --check src/js/domain/sql-importer.js"
+  }
+}

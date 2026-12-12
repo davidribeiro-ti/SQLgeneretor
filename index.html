@@ -1,45 +1,324 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0b1220"><title>SQLgen — MySQL DDL Generator</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#12161e">
+  <meta name="description" content="Modelagem visual de esquemas MySQL, geração de DDL, diagrama ER interativo e migrações SQL.">
+  <title>SQLgen — Estúdio de Modelagem MySQL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./src/css/styles.css">
 </head>
-<body class="min-h-screen">
-  <div class="max-w-[1600px] mx-auto px-4 md:px-7 py-5">
-    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5 mb-6">
-      <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-sky-400/10 border border-sky-300/20 grid place-items-center text-sky-300 text-xl">▦</div><div><h1 class="text-xl font-semibold tracking-tight"><span class="text-sky-300">SQL</span>gen</h1><p class="text-xs text-slate-400">MySQL DDL Generator · construção visual de esquemas</p></div></div>
-      <div class="flex flex-wrap items-center gap-2"><span id="savedState" class="text-xs text-slate-500 mr-2">● Salvo localmente</span><button id="undoBtn" class="btn border border-slate-700 rounded-lg px-3 py-2 text-sm hover:bg-slate-800" title="Desfazer (Ctrl+Z)" disabled>↶</button><button id="redoBtn" class="btn border border-slate-700 rounded-lg px-3 py-2 text-sm hover:bg-slate-800" title="Refazer (Ctrl+Y)" disabled>↷</button><button id="importSqlBtn" class="btn border border-slate-700 rounded-lg px-3 py-2 text-sm hover:bg-slate-800">Importar SQL</button><button id="importBtn" class="btn border border-slate-700 rounded-lg px-3 py-2 text-sm hover:bg-slate-800">Importar JSON</button><button id="exportBtn" class="btn border border-slate-700 rounded-lg px-3 py-2 text-sm hover:bg-slate-800">Exportar JSON</button><input id="fileInput" type="file" accept="application/json,.json" class="hidden"><input id="sqlFileInput" type="file" accept=".sql,text/plain" class="hidden"></div>
+<body>
+  <div class="studio-shell">
+    <header class="studio-header">
+      <nav id="mainViews" class="view-switch" role="tablist" aria-label="Modo de visualização">
+        <button class="view-btn active" data-view="builder" role="tab" aria-selected="true">
+          <span>Construtor</span>
+        </button>
+        <button class="view-btn" data-view="presentation" role="tab" aria-selected="false">
+          <span>Apresentação ER</span>
+          <span id="headerStats" class="view-pill">0</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <span id="savedState" class="save-indicator" role="status" aria-live="polite">
+          <span class="save-dot"></span>
+          <span class="save-label">Salvo</span>
+        </span>
+
+        <div class="btn-group" role="group" aria-label="Histórico de alterações">
+          <button id="undoBtn" class="btn btn-ghost btn-sm" title="Desfazer (Ctrl+Z)" disabled>Desfazer</button>
+          <button id="redoBtn" class="btn btn-ghost btn-sm" title="Refazer (Ctrl+Y)" disabled>Refazer</button>
+        </div>
+
+        <button id="importSqlBtn" class="btn btn-ghost btn-sm" title="Importar arquivo .sql como esquema e referência de migração">Importar SQL</button>
+
+        <details class="menu-dropdown" id="projectMenu">
+          <summary class="btn btn-ghost btn-sm">Projeto ▾</summary>
+          <div class="menu-popover">
+            <button id="importBtn" type="button" class="menu-item">Importar projeto (.json)</button>
+            <button id="exportBtn" type="button" class="menu-item">Exportar projeto (.json)</button>
+            <hr class="menu-divider">
+            <button id="clearSchemaBtn" type="button" class="menu-item menu-item-danger">Limpar esquema</button>
+          </div>
+        </details>
+
+        <input id="fileInput" type="file" accept="application/json,.json" class="hidden">
+        <input id="sqlFileInput" type="file" accept=".sql,text/plain" class="hidden">
+      </div>
     </header>
-    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(440px,.9fr)] gap-5 items-start">
-      <main class="space-y-5 min-w-0">
-        <section class="panel rounded-2xl p-5">
-          <div class="flex items-start justify-between gap-3 mb-4"><div><h2 class="font-semibold">Projeto</h2><p class="text-xs text-slate-400 mt-1">Configurações do banco de dados</p></div><span class="badge rounded-full px-2.5 py-1 text-[11px] text-sky-200">MYSQL · DDL</span></div>
-          <div class="grid sm:grid-cols-2 gap-3"><label class="text-xs text-slate-400">Nome do projeto<input id="projectName" class="field mt-1.5" maxlength="80" placeholder="Meu projeto"></label><label class="text-xs text-slate-400">Banco de dados<input id="databaseName" class="field mt-1.5" maxlength="64" placeholder="meu_banco"></label></div>
-        </section>
-        <section class="panel rounded-2xl p-5">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div><h2 class="font-semibold">Tabelas <span id="tableCount" class="text-slate-500 text-sm font-normal"></span></h2><p class="text-xs text-slate-400 mt-1">Selecione uma tabela para editar sua estrutura</p></div><div class="flex gap-2"><select id="templateSelect" class="field !w-auto !py-2 text-xs"><option value="">Modelo rápido…</option><option value="blog">Blog</option><option value="ecommerce">Loja virtual</option><option value="crm">CRM</option></select><button id="applyTemplate" class="btn border border-slate-700 rounded-lg px-3 py-2 text-xs hover:bg-slate-800">Usar modelo</button><button id="addTable" class="btn rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold text-sm px-3.5 py-2">＋ Nova tabela</button></div></div>
-          <div id="tableList" class="flex flex-wrap gap-2"></div><div id="emptyTables" class="hidden text-sm text-slate-500 py-4">Ainda não há tabelas. Crie a primeira para começar.</div>
-        </section>
-        <section id="editor" class="panel rounded-2xl p-5 hidden">
-          <div class="flex flex-wrap items-start justify-between gap-3 mb-5"><div><div class="flex items-center gap-2"><h2 id="editorTitle" class="font-semibold text-lg"></h2><span class="badge rounded-full px-2 py-0.5 text-[10px] text-sky-200">TABLE</span></div><p class="text-xs text-slate-400 mt-1">Colunas, índices e relacionamentos</p></div><div class="flex gap-2"><button id="duplicateTable" class="text-xs text-slate-300 hover:text-white border border-slate-700 rounded-lg px-3 py-2">Duplicar</button><button id="deleteTable" class="text-xs text-rose-300 hover:text-rose-200 border border-rose-900/60 rounded-lg px-3 py-2">Remover tabela</button></div></div>
-          <div class="grid sm:grid-cols-3 gap-3 mb-6"><label class="text-xs text-slate-400">Nome da tabela<input id="tableName" class="field mt-1.5" maxlength="64"></label><label class="text-xs text-slate-400">Engine<select id="tableEngine" class="field mt-1.5"><option>InnoDB</option><option>MyISAM</option><option>MEMORY</option><option>ARCHIVE</option></select></label><label class="text-xs text-slate-400">Charset<select id="tableCharset" class="field mt-1.5"><option>utf8mb4</option><option>utf8</option><option>latin1</option><option>ascii</option></select></label></div>
-          <div class="flex items-center justify-between mb-3"><div><h3 class="text-sm font-medium">Colunas</h3><p class="text-[11px] text-slate-500 mt-0.5">Use flags para definir restrições e valores padrão</p></div><button id="addColumn" class="btn text-xs border border-slate-700 rounded-lg px-3 py-2 hover:bg-slate-800">＋ Adicionar coluna</button></div>
-          <div class="overflow-x-auto scrollbar-thin"><table class="w-full min-w-[850px] text-left"><thead class="text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-800"><tr><th class="pb-2 font-medium">Nome</th><th class="pb-2 font-medium">Tipo</th><th class="pb-2 font-medium w-24">Tamanho</th><th class="pb-2 font-medium">Flags</th><th class="pb-2 font-medium">Default</th><th></th><th></th></tr></thead><tbody id="columnRows"></tbody></table></div>
-          <div class="border-t border-slate-800 mt-5 pt-5"><div class="flex items-center justify-between mb-3"><div><h3 class="text-sm font-medium">Chaves estrangeiras</h3><p class="text-[11px] text-slate-500 mt-0.5">Relacione uma coluna com uma chave primária</p></div><button id="addFk" class="btn text-xs border border-slate-700 rounded-lg px-3 py-2 hover:bg-slate-800">＋ Adicionar FK</button></div><div id="fkList" class="space-y-2"></div><p id="fkEmpty" class="text-xs text-slate-600">Nenhum relacionamento definido.</p></div>
-        </section>
-        <section class="panel rounded-2xl p-5"><div class="flex items-center justify-between mb-3"><div><h2 class="font-semibold">Diagrama do esquema</h2><p class="text-xs text-slate-400 mt-1">Tabelas e relações entre chaves</p></div><span id="diagramCount" class="text-xs text-slate-500"></span></div><div id="schemaDiagram" class="overflow-auto rounded-xl bg-slate-950/40 border border-slate-800 min-h-24"></div></section>
-        <section class="panel rounded-2xl p-5"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold">Migração de esquema</h2><p id="migrationHint" class="text-xs text-slate-400 mt-1">Importe um SQL de referência para comparar e gerar ALTER TABLE.</p></div><button id="downloadMigration" class="btn border border-slate-700 rounded-lg px-3 py-2 text-xs hover:bg-slate-800" disabled>Baixar migração .sql</button></div><pre id="migrationOutput" class="code text-slate-400 mt-4 overflow-auto max-h-72">-- Importe um arquivo .sql para definir o esquema de referência.</pre></section>
-      </main>
-      <aside class="panel rounded-2xl overflow-hidden xl:sticky xl:top-4">
-        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800"><div><h2 class="font-semibold">SQL gerado</h2><p class="text-xs text-slate-400 mt-1">Atualizado automaticamente</p></div><div class="flex gap-2"><button id="copySql" class="btn border border-slate-700 rounded-lg px-3 py-2 text-xs hover:bg-slate-800">⧉ <span>Copiar</span></button><button id="downloadSql" class="btn rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold px-3 py-2 text-xs">↓ .sql</button></div></div>
-        <div class="flex items-center gap-2 px-5 py-2.5 bg-slate-950/40 border-b border-slate-800"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span id="sqlStatus" class="text-[11px] text-slate-400">DDL válido</span><span class="ml-auto text-[10px] text-slate-600">MySQL 8+</span></div><div class="h-[68vh] min-h-[360px] max-h-[760px] overflow-auto scrollbar-thin p-5"><pre id="sqlOutput" class="code text-slate-300"></pre></div>
-      </aside>
-    </div>
-    <footer class="text-center text-[11px] text-slate-600 py-6">SQLgen · Seus dados ficam no armazenamento local deste navegador.</footer>
+
+    <main class="studio-main">
+      <!-- MODO CONSTRUTOR -->
+      <section id="view-builder" class="view-panel active" role="tabpanel">
+        <!-- Estado vazio guiado -->
+        <div id="emptyWorkspace" class="onboarding-stage blueprint-bg hidden">
+          <div class="onboarding-card">
+            <div class="onboarding-eyebrow">MODELAGEM RELACIONAL · DDL EM TEMPO REAL</div>
+            <h1 class="onboarding-title">Projete seu esquema MySQL sem atrito.</h1>
+            <p class="onboarding-subtitle">
+              Monte tabelas, colunas e chaves estrangeiras em um estúdio unificado com geração automática de DDL, diagrama ER interativo e migrações.
+            </p>
+            <div class="onboarding-actions">
+              <button id="emptyAddTable" class="btn btn-primary btn-lg">+ Criar primeira tabela</button>
+              <button id="emptyImportSql" class="btn btn-secondary btn-lg">Importar arquivo .sql</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Workbench 3 painéis -->
+        <div id="builderWorkbench" class="workbench-grid">
+          <!-- PAINEL 1: EXPLORADOR DE TABELAS -->
+          <aside class="pane explorer-pane" aria-label="Explorador de tabelas">
+            <div class="pane-header">
+              <div class="pane-title-group">
+                <h2 class="pane-title">Tabelas</h2>
+                <span id="tableCount" class="count-badge">0</span>
+              </div>
+              <button id="addTable" class="btn btn-primary btn-xs">+ Nova</button>
+            </div>
+
+            <div class="explorer-search">
+              <input id="tableFilter" type="search" class="field field-sm" placeholder="Filtrar tabelas…" aria-label="Filtrar tabelas">
+            </div>
+
+            <div id="tableList" class="explorer-list" role="listbox" aria-label="Lista de tabelas"></div>
+
+            <div class="explorer-footer">
+              <label class="sr-only" for="templateSelect">Adicionar modelo rápido</label>
+              <select id="templateSelect" class="field field-sm">
+                <option value="">+ Inserir modelo…</option>
+                <option value="blog">Blog (3 tabelas)</option>
+                <option value="ecommerce">Loja virtual (4 tabelas)</option>
+                <option value="crm">CRM (3 tabelas)</option>
+              </select>
+              <button id="applyTemplate" class="btn btn-secondary btn-xs">Aplicar</button>
+            </div>
+          </aside>
+
+          <!-- PAINEL 2: EDITOR CENTRAL DA TABELA -->
+          <section id="editor" class="pane editor-pane" aria-label="Editor da tabela">
+            <div class="editor-header">
+              <div class="editor-identity">
+                <span class="entity-tag">TABLE</span>
+                <label class="table-name-wrap">
+                  <span class="sr-only">Nome da tabela</span>
+                  <input id="tableName" class="table-name-input mono" maxlength="64" placeholder="nome_da_tabela">
+                </label>
+              </div>
+
+              <div class="editor-meta-controls">
+                <label class="compact-select" title="Engine MySQL">
+                  <span>Engine</span>
+                  <select id="tableEngine" class="field field-xs">
+                    <option>InnoDB</option>
+                    <option>MyISAM</option>
+                    <option>MEMORY</option>
+                    <option>ARCHIVE</option>
+                  </select>
+                </label>
+                <label class="compact-select" title="Charset da tabela">
+                  <span>Charset</span>
+                  <select id="tableCharset" class="field field-xs">
+                    <option>utf8mb4</option>
+                    <option>utf8</option>
+                    <option>latin1</option>
+                    <option>ascii</option>
+                  </select>
+                </label>
+                <div class="editor-table-actions">
+                  <button id="duplicateTable" class="btn btn-ghost btn-xs" title="Duplicar esta tabela">Duplicar</button>
+                  <button id="deleteTable" class="btn btn-danger-ghost btn-xs" title="Remover esta tabela">Remover</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="editor-scroll">
+              <!-- Seção Colunas -->
+              <div class="editor-block">
+                <div class="block-header">
+                  <div>
+                    <h3 class="block-title">Colunas <span id="columnCount" class="count-badge">0</span></h3>
+                    <p class="block-hint">Alterações atualizam o SQL e o diagrama instantaneamente</p>
+                  </div>
+                  <button id="addColumn" class="btn btn-secondary btn-xs">+ Nova coluna</button>
+                </div>
+
+                <div class="columns-table-wrap">
+                  <table class="columns-table">
+                    <thead>
+                      <tr>
+                        <th class="col-order" aria-label="Ordem"></th>
+                        <th class="col-name">Coluna</th>
+                        <th class="col-type">Tipo</th>
+                        <th class="col-len">Tam.</th>
+                        <th class="col-flags">Restrições</th>
+                        <th class="col-default">Default</th>
+                        <th class="col-actions">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="columnRows"></tbody>
+                  </table>
+                </div>
+
+                <div class="quick-strip" aria-label="Atalhos para adicionar colunas">
+                  <span class="quick-label">Atalhos:</span>
+                  <button type="button" class="quick-chip" data-quick-col="varchar">+ texto (VARCHAR)</button>
+                  <button type="button" class="quick-chip" data-quick-col="decimal">+ valor (DECIMAL)</button>
+                  <button type="button" class="quick-chip" data-quick-col="boolean">+ flag (BOOLEAN)</button>
+                  <button type="button" class="quick-chip" data-quick-col="timestamps">+ created_at / updated_at</button>
+                  <button type="button" class="quick-chip quick-chip-accent" data-quick-col="fk">+ coluna FK</button>
+                </div>
+              </div>
+
+              <!-- Seção Chaves Estrangeiras -->
+              <div class="editor-block">
+                <div class="block-header">
+                  <div>
+                    <h3 class="block-title">Relacionamentos <span id="fkCount" class="count-badge">0</span></h3>
+                    <p class="block-hint">Ao escolher a tabela destino, o tipo da coluna local é alinhado à chave primária</p>
+                  </div>
+                  <button id="addFk" class="btn btn-secondary btn-xs">+ Relacionamento</button>
+                </div>
+
+                <div id="fkList" class="fk-list"></div>
+                <div id="fkEmpty" class="empty-inline">
+                  Nenhuma chave estrangeira nesta tabela.
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PAINEL 3: INSPETOR DE SAÍDA (SQL / DIAGRAMA / MIGRAÇÃO) -->
+          <aside id="inspectorPane" class="pane inspector-pane" aria-label="Visualização e exportação">
+            <div id="inspectorResizer" class="pane-resizer" role="separator" aria-orientation="vertical" aria-label="Redimensionar painel" title="Arraste para ajustar a largura (duplo clique para padrão)"></div>
+            <div class="inspector-top">
+              <div class="inspector-tabs" role="tablist" aria-label="Saída do esquema">
+                <button class="inspector-tab active" data-inspector="sql" role="tab" aria-selected="true">SQL DDL</button>
+                <button class="inspector-tab" data-inspector="diagram" role="tab" aria-selected="false">Diagrama ER</button>
+                <button class="inspector-tab" data-inspector="migration" role="tab" aria-selected="false">
+                  <span>Migração</span>
+                  <span id="migrationDot" class="tab-dot hidden" aria-hidden="true"></span>
+                </button>
+              </div>
+              <div class="inspector-size-controls" role="group" aria-label="Tamanho do painel">
+                <button id="inspectorWideBtn" type="button" class="btn btn-ghost btn-xs" aria-pressed="false" title="Alternar tamanho ampliado">Ampliar</button>
+                <button id="inspectorMaxBtn" type="button" class="btn btn-ghost btn-xs" aria-pressed="false" title="Ocupar toda a área de trabalho">Tela cheia</button>
+              </div>
+            </div>
+
+            <!-- Aba SQL DDL -->
+            <div id="inspector-sql" class="inspector-panel active" role="tabpanel">
+              <div class="inspector-bar">
+                <button id="sqlStatusBtn" type="button" class="status-pill status-ok" aria-expanded="false">
+                  <span id="sqlStatusDot" class="status-dot"></span>
+                  <span id="sqlStatus">DDL válido</span>
+                </button>
+                <div class="inspector-actions">
+                  <button id="copySql" class="btn btn-ghost btn-xs">Copiar</button>
+                  <button id="downloadSql" class="btn btn-primary btn-xs">Baixar .sql</button>
+                </div>
+              </div>
+
+              <div class="db-bar">
+                <label class="db-bar-field" for="databaseName">
+                  <span>Banco de dados</span>
+                  <input id="databaseName" class="field field-xs mono" maxlength="64" placeholder="meu_banco">
+                </label>
+              </div>
+
+              <div id="validationDrawer" class="validation-drawer hidden" role="region" aria-label="Problemas encontrados no esquema">
+                <div class="validation-title">Corrija antes de exportar o DDL</div>
+                <ul id="validationList" class="validation-list"></ul>
+              </div>
+
+              <div class="code-stage">
+                <div id="sqlOutput" class="code-viewer mono"></div>
+              </div>
+            </div>
+
+            <!-- Aba Diagrama Compacto -->
+            <div id="inspector-diagram" class="inspector-panel" role="tabpanel" hidden>
+              <div class="inspector-bar">
+                <span id="diagramCount" class="meta-caption"></span>
+                <div class="inspector-actions">
+                  <div class="btn-group" role="group" aria-label="Zoom do diagrama">
+                    <button id="miniZoomOut" class="btn btn-ghost btn-xs" title="Diminuir zoom">−</button>
+                    <button id="miniZoomReset" class="btn btn-ghost btn-xs mono" title="Redefinir zoom">100%</button>
+                    <button id="miniZoomIn" class="btn btn-ghost btn-xs" title="Aumentar zoom">+</button>
+                  </div>
+                  <button id="miniExportSvgBtn" class="btn btn-secondary btn-xs" title="Baixar diagrama em SVG">SVG</button>
+                </div>
+              </div>
+              <div id="schemaDiagram" class="diagram-stage blueprint-bg"></div>
+            </div>
+
+            <!-- Aba Migração -->
+            <div id="inspector-migration" class="inspector-panel" role="tabpanel" hidden>
+              <div id="migrationEmptyState" class="migration-empty">
+                <div class="migration-empty-title">Sem esquema de referência</div>
+                <p id="migrationHint" class="migration-empty-desc">
+                  Importe um arquivo <code>.sql</code> existente para definir a base de comparação e gerar instruções <code>ALTER TABLE</code> automaticamente.
+                </p>
+                <button id="migrationImportBtn" class="btn btn-secondary btn-sm">Importar SQL de referência</button>
+              </div>
+
+              <div id="migrationActiveWrap" class="migration-active hidden">
+                <div class="inspector-bar">
+                  <span id="migrationSummary" class="meta-caption">Referência ativa</span>
+                  <div class="inspector-actions">
+                    <button id="clearBaselineBtn" class="btn btn-ghost btn-xs" title="Remover referência SQL">Limpar</button>
+                    <button id="copyMigration" class="btn btn-ghost btn-xs">Copiar</button>
+                    <button id="downloadMigration" class="btn btn-primary btn-xs" disabled>Baixar .sql</button>
+                  </div>
+                </div>
+                <div class="code-stage">
+                  <div id="migrationOutput" class="code-viewer mono"></div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- MODO APRESENTAÇÃO ER (TELA CHEIA) -->
+      <section id="view-presentation" class="view-panel" role="tabpanel" hidden>
+        <div class="presentation-stage blueprint-bg">
+          <div class="presentation-bar">
+            <div class="presentation-info">
+              <div>
+                <h2 id="presentationTitle" class="presentation-title">Diagrama ER</h2>
+                <p id="presentationSubtitle" class="presentation-sub">Clique em qualquer tabela para editar sua estrutura no construtor.</p>
+              </div>
+              <div class="presentation-metrics">
+                <span id="fullDiagramCount" class="metric-chip"></span>
+              </div>
+            </div>
+
+            <div class="presentation-controls">
+              <div class="btn-group" role="group" aria-label="Zoom do diagrama">
+                <button id="fullZoomOut" class="btn btn-ghost btn-xs" title="Diminuir zoom">−</button>
+                <button id="fullZoomReset" class="btn btn-ghost btn-xs mono" title="Redefinir zoom">100%</button>
+                <button id="fullZoomIn" class="btn btn-ghost btn-xs" title="Aumentar zoom">+</button>
+              </div>
+              <button id="exportSvgBtn" class="btn btn-secondary btn-xs">Exportar SVG</button>
+              <button id="presentationCopySql" class="btn btn-ghost btn-xs">Copiar DDL</button>
+              <button id="backToBuilderBtn" class="btn btn-primary btn-xs">Voltar ao Construtor</button>
+            </div>
+          </div>
+
+          <div id="fullSchemaDiagram" class="presentation-canvas"></div>
+        </div>
+      </section>
+    </main>
   </div>
-<script src="./src/js/app.js" defer></script>
+
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./src/js/app.js"></script>
 </body>
 </html>
-
