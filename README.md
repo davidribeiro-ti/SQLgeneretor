@@ -2,8 +2,6 @@
 
 Estúdio local no navegador dedicado a um propósito único: **modelagem visual de esquemas MySQL**, geração de scripts **DDL (MySQL 8+)** em tempo real, **Diagrama ER interativo** e **migrações automáticas (`ALTER TABLE`)**.
 
-Repositório: [github.com/davidribeiro-ti/SQLgeneretor](https://github.com/davidribeiro-ti/SQLgeneretor)
-
 ## Principais atualizações
 
 - **Propósito único e código enxuto:** remoção de módulos fora do escopo (editor de queries, profiler CSV/Excel, histórico/favoritos e conversor), mantendo o foco total em modelagem de esquemas, DDL, diagrama ER e migrações.
